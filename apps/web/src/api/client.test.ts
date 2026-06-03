@@ -59,7 +59,7 @@ describe('401 → refresh → retry (happy path)', () => {
     );
 
     const client = createApiClient();
-    const { response } = await client.GET('/auth/me' as never);
+    const { response } = await client.GET('/auth/me' as Parameters<typeof client.GET>[0]);
     expect(response.status).toBe(200);
     expect(getAccessToken()).toBe('new-access-token');
   });
@@ -84,7 +84,7 @@ describe('401 → refresh failure → loggedOut event emitted', () => {
     );
 
     const client = createApiClient();
-    const { response } = await client.GET('/auth/me' as never);
+    const { response } = await client.GET('/auth/me' as Parameters<typeof client.GET>[0]);
 
     window.removeEventListener('loggedOut', listener);
 
@@ -118,12 +118,37 @@ describe('double-401 guard (infinite loop prevention)', () => {
     );
 
     const client = createApiClient();
-    const { response } = await client.GET('/auth/me' as never);
+    const { response } = await client.GET('/auth/me' as Parameters<typeof client.GET>[0]);
 
     window.removeEventListener('loggedOut', listener);
 
     expect(response.status).toBe(401);
     expect(requestCount).toBeLessThanOrEqual(2);
+    expect(events).toHaveLength(1);
+  });
+});
+
+describe('401 with no refresh token → immediate loggedOut', () => {
+  it('emits loggedOut immediately when there is no refresh token in storage', async () => {
+    setAccessToken('expired-token');
+    // no refresh token stored
+
+    const events: string[] = [];
+    const listener = () => events.push('loggedOut');
+    window.addEventListener('loggedOut', listener);
+
+    server.use(
+      http.get(`${API_BASE}/auth/me`, () => {
+        return HttpResponse.json({ message: 'Unauthorized' }, { status: 401 });
+      }),
+    );
+
+    const client = createApiClient();
+    const { response } = await client.GET('/auth/me' as Parameters<typeof client.GET>[0]);
+
+    window.removeEventListener('loggedOut', listener);
+
+    expect(response.status).toBe(401);
     expect(events).toHaveLength(1);
   });
 });

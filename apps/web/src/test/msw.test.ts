@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type { AuthMeResponse } from '@/api/client';
+import type { AuthMeResponse } from '@ckm/contracts';
 
 const API_BASE = 'http://localhost:3000';
 

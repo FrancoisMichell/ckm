@@ -6,12 +6,8 @@ import {
   type ReactNode,
 } from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import {
-  setAccessToken,
-  getAccessToken,
-  type AuthTokenResponse,
-  type AuthMeResponse,
-} from '@/api/client';
+import { setAccessToken, getAccessToken } from '@/api/client';
+import type { AuthTokenResponse, AuthMeResponse } from '@ckm/contracts';
 import {
   getRefreshToken,
   setRefreshToken,
@@ -63,7 +59,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
     });
 
     if (!response.ok) {
-      throw new Error('Login failed');
+      let detail = 'Login failed';
+      try {
+        const body = (await response.json()) as { detail?: string };
+        if (body.detail) detail = body.detail;
+      } catch {
+        // ignore parse error — keep default message
+      }
+      throw new Error(detail);
     }
 
     const data = (await response.json()) as AuthTokenResponse;
@@ -93,31 +96,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
     void navigate({ to: '/login' });
   }, [clearAuthState, navigate]);
 
+  // bootstrap() in main.tsx already ran the silent refresh and set the access
+  // token before the router started — just load the user profile here.
   useEffect(() => {
-    async function attemptSilentRefresh() {
-      const refreshToken = await getRefreshToken();
-      if (!refreshToken) return;
-
-      const response = await fetch(`${API_BASE}/auth/refresh`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refresh_token: refreshToken }),
-      });
-
-      if (!response.ok) {
-        await clearRefreshToken();
-        return;
-      }
-
-      const data = (await response.json()) as AuthTokenResponse;
-      setAccessToken(data.access_token);
-      await setRefreshToken(data.refresh_token);
-
+    async function loadUser() {
       const me = await fetchMeRaw();
       if (me) setUser(me);
     }
-
-    void attemptSilentRefresh();
+    void loadUser();
   }, []);
 
   useEffect(() => {

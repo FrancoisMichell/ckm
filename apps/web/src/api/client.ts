@@ -1,5 +1,6 @@
 import createClient, { type Middleware } from 'openapi-fetch';
 import type { paths } from '@ckm/contracts';
+import type { AuthTokenResponse } from '@ckm/contracts';
 import { getRefreshToken, setRefreshToken, clearRefreshToken } from '@/auth/tokenStorage';
 
 let accessToken: string | null = null;
@@ -14,6 +15,28 @@ export function getAccessToken(): string | null {
 
 function emitLoggedOut(): void {
   window.dispatchEvent(new CustomEvent('loggedOut'));
+}
+
+let refreshPromise: Promise<string | null> | null = null;
+
+async function executeRefresh(refreshToken: string, baseUrl: string): Promise<string | null> {
+  const response = await fetch(`${baseUrl}/auth/refresh`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ refresh_token: refreshToken }),
+  });
+
+  if (!response.ok) {
+    await clearRefreshToken();
+    setAccessToken(null);
+    emitLoggedOut();
+    return null;
+  }
+
+  const data = (await response.json()) as AuthTokenResponse;
+  setAccessToken(data.access_token);
+  await setRefreshToken(data.refresh_token);
+  return data.access_token;
 }
 
 const authMiddleware: Middleware = {
@@ -35,31 +58,23 @@ const authMiddleware: Middleware = {
       return response;
     }
 
-    const refreshToken = await getRefreshToken();
-    if (!refreshToken) {
+    const storedRefreshToken = await getRefreshToken();
+    if (!storedRefreshToken) {
       emitLoggedOut();
       return response;
     }
 
-    const refreshResponse = await fetch(`${options.baseUrl ?? ''}/auth/refresh`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ refresh_token: refreshToken }),
-    });
-
-    if (!refreshResponse.ok) {
-      await clearRefreshToken();
-      setAccessToken(null);
-      emitLoggedOut();
-      return response;
+    if (!refreshPromise) {
+      refreshPromise = executeRefresh(storedRefreshToken, options.baseUrl).finally(() => {
+        refreshPromise = null;
+      });
     }
 
-    const refreshData = (await refreshResponse.json()) as AuthTokenResponse;
-    setAccessToken(refreshData.access_token);
-    await setRefreshToken(refreshData.refresh_token);
+    const newToken = await refreshPromise;
+    if (!newToken) return response;
 
     const retryHeaders = new Headers(request.headers);
-    retryHeaders.set('Authorization', `Bearer ${refreshData.access_token}`);
+    retryHeaders.set('Authorization', `Bearer ${newToken}`);
     retryHeaders.set('X-Auth-Retry', '1');
     const retryRequest = new Request(request, { headers: retryHeaders });
 
@@ -70,18 +85,6 @@ const authMiddleware: Middleware = {
     return retryResponse;
   },
 };
-
-export interface AuthTokenResponse {
-  access_token: string;
-  refresh_token: string;
-}
-
-export interface AuthMeResponse {
-  id: string;
-  registry: string;
-  name: string;
-  role: string;
-}
 
 export function createApiClient() {
   const client = createClient<paths>({

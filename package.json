@@ -12,9 +12,11 @@
     "build": "turbo build",
     "lint": "turbo lint",
     "typecheck": "turbo typecheck",
-    "test": "turbo test"
+    "test": "turbo test",
+    "openapi:generate": "pnpm --filter api swagger:emit && openapi-typescript apps/api/openapi.json -o packages/contracts/src/api/index.ts"
   },
   "devDependencies": {
+    "openapi-typescript": "^7.13.0",
     "turbo": "^2.3.0"
   },
   "pnpm": {

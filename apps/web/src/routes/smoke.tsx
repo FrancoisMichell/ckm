@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { getAccessToken } from '@/api/client';
 import { useTranslation } from 'react-i18next';
-import type { AuthMeResponse } from '@/api/client';
+import type { AuthMeResponse } from '@ckm/contracts';
 
 export const Route = createFileRoute('/smoke')({
   component: SmokePage,

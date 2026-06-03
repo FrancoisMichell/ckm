@@ -1,6 +1,5 @@
 import { http, HttpResponse } from 'msw';
-import type { components } from '@ckm/contracts';
-import type { AuthTokenResponse, AuthMeResponse } from '@/api/client';
+import type { components, AuthTokenResponse, AuthMeResponse } from '@ckm/contracts';
 
 type LoginDto = components['schemas']['LoginDto'];
 type RefreshTokenDto = components['schemas']['RefreshTokenDto'];
