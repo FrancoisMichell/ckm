@@ -19,7 +19,8 @@
     "migration:run": "npm run build && npm run typeorm -- migration:run",
     "migration:revert": "npm run build && npm run typeorm -- migration:revert",
     "migration:show": "npm run build && npm run typeorm -- migration:show",
-    "seed:dev": "ts-node -r tsconfig-paths/register db/seeds/run-seed.ts"
+    "seed:dev": "ts-node -r tsconfig-paths/register db/seeds/run-seed.ts",
+    "swagger:emit": "ts-node -r tsconfig-paths/register scripts/swagger-emit.ts"
   },
   "dependencies": {
     "@ckm/contracts": "workspace:*",

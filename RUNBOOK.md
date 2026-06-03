@@ -549,7 +549,7 @@ Paste:
 
 ---
 
-## Phase 2 — Frontend foundation + design system (M10 → M11b)
+## Phase 2 — Frontend found  ation + design system (M10 → M11b)
 
 ### Session 28 — M10 contracts v1 + Vite scaffold (10.1–10.4)
 
@@ -612,6 +612,21 @@ Without references, Session 31 will produce a generic-looking system. Take this 
 **Model**: `/model opus` (design judgment = Opus)
 **Branch (I create)**: `feat/m11a-design-spec`
 **Agent**: `ux-design-keeper`
+
+> 💡 **Identity & intentionality (harvested from Anthropic's `frontend-design` skill).** Before
+> tokens, commit to one intentional aesthetic direction so the token/shadcn pipeline doesn't
+> produce a competent-but-bland default. Worth folding into the identity section + the
+> `ux-design-keeper` agent — **adapted to CKM's constraints, not adopted verbatim**:
+> - Commit to a deliberate direction up front (the spec jumps to scales too fast).
+> - "Dominant colors with sharp accents beat timid, evenly-distributed palettes."
+> - Deliberate type pairing (one display, one body) — **headings only**, never body text.
+> - One orchestrated page-load with staggered reveals over scattered micro-interactions (fits `motion.ts`).
+>
+> **Do NOT lift** its directives that fight CKM: avoid-system-fonts (a clean neutral UI font is
+> correct for a data-entry tool), grid-breaking asymmetry / custom cursors (hurts the 48px
+> fast-tap attendance flow), and raw/arbitrary CSS values (the M11b.6 ESLint rule bans them in
+> `features/**`). Don't install it as a global skill — it would fire on `web-developer` sessions
+> and fight your own lint rule.
 
 Paste:
 > Starting M11a. Create branch `feat/m11a-design-spec`. Use the `ux-design-keeper` agent.
